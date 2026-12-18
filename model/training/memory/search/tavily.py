@@ -1,59 +1,42 @@
-
-import json
 import os
-
-MEMORY_FILE = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)),
-    "memory",
-    "conversations.json"
-)
+import requests
 
 
-def load_memory():
-    if not os.path.exists(MEMORY_FILE):
-        return {}
-
-    try:
-        with open(
-            MEMORY_FILE,
-            "r",
-            encoding="utf-8"
-        ) as file:
-            return json.load(file)
-    except (json.JSONDecodeError, OSError):
-        return {}
+TAVILY_URL = "https://api.tavily.com/search"
 
 
-def save_message(session_id, role, message):
-    data = load_memory()
+def search_web(query):
+    api_key = os.getenv("TAVILY_API_KEY")
 
-    if session_id not in data:
-        data[session_id] = []
-
-    data[session_id].append({
-        "role": role,
-        "message": message
-    })
-
-    data[session_id] = data[session_id][-30:]
-
-    os.makedirs(
-        os.path.dirname(MEMORY_FILE),
-        exist_ok=True
-    )
-
-    with open(
-        MEMORY_FILE,
-        "w",
-        encoding="utf-8"
-    ) as file:
-        json.dump(
-            data,
-            file,
-            ensure_ascii=False,
-            indent=2
+    if not api_key:
+        raise RuntimeError(
+            "TAVILY_API_KEY Render ortam değişkenlerinde bulunamadı."
         )
 
+    response = requests.post(
+        TAVILY_URL,
+        json={
+            "api_key": api_key,
+            "query": query,
+            "search_depth": "basic",
+            "max_results": 5,
+            "include_answer": True
+        },
+        timeout=30
+    )
 
-def get_history(session_id):
-    return load_memory().get(session_id, [])
+    response.raise_for_status()
+
+    data = response.json()
+
+    return {
+        "answer": data.get("answer", ""),
+        "results": [
+            {
+                "title": item.get("title", ""),
+                "url": item.get("url", ""),
+                "content": item.get("content", "")
+            }
+            for item in data.get("results", [])
+        ]
+    }
