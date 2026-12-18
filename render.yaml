@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ai
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn server:app
+    plan: free
+
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+
+      - key: HF_TOKEN
+        sync: false
+
+      - key: HF_SPACE_ID
+        value: 31kurbaga/Realtime-FLUX
+
+      - key: TAVILY_API_KEY
+        sync: false
+
