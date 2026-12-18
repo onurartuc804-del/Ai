@@ -1,0 +1,7 @@
+
+flask
+gunicorn
+requests
+torch
+gradio_client
+huggingface_hub
