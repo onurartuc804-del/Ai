@@ -1,6 +1,4 @@
-
 import os
-import uuid
 import logging
 from pathlib import Path
 
@@ -8,15 +6,15 @@ import requests
 from flask import Flask, request, jsonify, send_from_directory
 
 # --------------------------------------------------
-# AYARLAR
+# PATHS AND SETTINGS
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
 GENERATED_DIR = PUBLIC_DIR / "generated"
 
-PUBLIC_DIR.mkdir(exist_ok=True)
-GENERATED_DIR.mkdir(exist_ok=True)
+PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
+GENERATED_DIR.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__, static_folder=None)
 
@@ -35,7 +33,7 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 
 
 # --------------------------------------------------
-# YARDIMCI FONKSİYONLAR
+# HELPERS
 # --------------------------------------------------
 
 def error(message, status=400):
@@ -64,26 +62,27 @@ def generate_ai_response(message):
         if isinstance(result, str) and result.strip():
             return result.strip()
 
-        return "Model henüz anlamlı bir cevap üretemedi."
+        return "Model anlamlı bir cevap üretemedi."
 
-    except Exception as exc:
-        logger.exception("Transformer hatası: %s", exc)
+    except Exception:
+        logger.exception("Transformer hatası")
 
         return (
-            "Transformer modeli henüz hazır değil. "
-            "Modeli eğitip tekrar deneyebilirsin."
+            "Transformer modeli hazır değil. "
+            "Model dosyasını ve eğitim durumunu kontrol et."
         )
 
 
 # --------------------------------------------------
-# TAVILY ARAMA MOTORU
+# TAVILY SEARCH
 # --------------------------------------------------
 
 def search_web(query):
+
     if not TAVILY_API_KEY:
         return {
             "success": False,
-            "error": "TAVILY_API_KEY Render ortamında ayarlanmamış."
+            "error": "TAVILY_API_KEY ayarlanmamış."
         }
 
     try:
@@ -117,19 +116,71 @@ def search_web(query):
             "results": results
         }
 
-    except requests.RequestException as exc:
+    except requests.RequestException:
         logger.exception("Tavily hatası")
+
         return {
             "success": False,
-            "error": "İnternet araması şu anda başarısız."
+            "error": "İnternet araştırması başarısız."
         }
 
 
 # --------------------------------------------------
-# HUGGING FACE GÖRSEL ÜRETİMİ
+# BRAIN SEARCH ADAPTER
+# --------------------------------------------------
+
+def brain_web_search(query):
+
+    result = search_web(query)
+
+    if not result.get("success"):
+        raise RuntimeError(
+            result.get("error", "Arama başarısız.")
+        )
+
+    results = list(result.get("results", []))
+
+    summary = result.get("answer", "")
+
+    if summary:
+        results.insert(0, {
+            "title": "Tavily araştırma özeti",
+            "content": summary,
+            "url": ""
+        })
+
+    return results
+
+
+# --------------------------------------------------
+# MEMORY AND BRAIN
+# --------------------------------------------------
+
+from brain.core import AIBrain
+from brain.memory_manager import MemoryManager
+from brain.research import ResearchEngine
+
+memory_manager = MemoryManager()
+
+research_engine = ResearchEngine(
+    search_function=brain_web_search
+)
+
+brain = AIBrain(
+    generator=generate_ai_response,
+    research_engine=research_engine,
+    memory_manager=memory_manager
+)
+
+logger.info("AI Brain initialized.")
+
+
+# --------------------------------------------------
+# HUGGING FACE IMAGE GENERATION
 # --------------------------------------------------
 
 def generate_image(prompt):
+
     if not HF_SPACE_ID:
         return {
             "success": False,
@@ -144,13 +195,12 @@ def generate_image(prompt):
         if not result:
             return {
                 "success": False,
-                "error": "Görsel üretiminden sonuç alınamadı."
+                "error": "Görsel üretilemedi."
             }
 
-        # generate.py yerel dosya yolu döndürebilir.
         result_path = Path(str(result))
 
-        if result_path.exists():
+        if result_path.is_file():
             filename = result_path.name
 
             return {
@@ -158,7 +208,6 @@ def generate_image(prompt):
                 "image_url": f"/generated/{filename}"
             }
 
-        # Modül doğrudan bir URL döndürdüyse.
         if str(result).startswith(("http://", "https://")):
             return {
                 "success": True,
@@ -171,19 +220,16 @@ def generate_image(prompt):
         }
 
     except Exception:
-        logger.exception("Görsel üretme hatası")
+        logger.exception("Image generation error")
 
         return {
             "success": False,
-            "error": (
-                "Görsel oluşturulamadı. "
-                "Hugging Face Space API ayarlarını kontrol et."
-            )
+            "error": "Hugging Face görsel üretimi başarısız."
         }
 
 
 # --------------------------------------------------
-# ANA SAYFA
+# HOME
 # --------------------------------------------------
 
 @app.get("/")
@@ -192,7 +238,7 @@ def home():
 
 
 # --------------------------------------------------
-# CSS VE JAVASCRIPT
+# STATIC FILES
 # --------------------------------------------------
 
 @app.get("/style.css")
@@ -206,7 +252,7 @@ def javascript():
 
 
 # --------------------------------------------------
-# ÜRETİLEN GÖRSELLER
+# GENERATED IMAGES
 # --------------------------------------------------
 
 @app.get("/generated/<path:filename>")
@@ -215,26 +261,30 @@ def generated_file(filename):
 
 
 # --------------------------------------------------
-# SAĞLIK KONTROLÜ
+# HEALTH CHECK
 # --------------------------------------------------
 
 @app.get("/api/health")
 def health():
+
     return jsonify({
         "success": True,
         "name": "AI",
+        "brain": True,
         "transformer": True,
-        "search_configured": bool(TAVILY_API_KEY),
+        "memory": True,
+        "research_configured": bool(TAVILY_API_KEY),
         "image_configured": bool(HF_SPACE_ID)
     })
 
 
 # --------------------------------------------------
-# SOHBET API
+# CHAT API - BRAIN
 # --------------------------------------------------
 
 @app.post("/api/chat")
 def chat():
+
     data = request.get_json(silent=True) or {}
 
     message = clean_text(data.get("message"))
@@ -242,58 +292,43 @@ def chat():
     if not message:
         return error("Bir mesaj yazmalısın.")
 
-    use_search = bool(data.get("search", False))
+    user_id = clean_text(
+        data.get("user_id", "default"),
+        100
+    )
 
-    search_context = ""
+    if not user_id:
+        user_id = "default"
 
-    sources = []
+    try:
 
-    if use_search:
-        search_result = search_web(message)
-
-        if search_result.get("success"):
-            search_context = search_result.get("answer", "")
-
-            for item in search_result.get("results", []):
-                search_context += (
-                    "\n\n"
-                    + item.get("title", "")
-                    + "\n"
-                    + item.get("content", "")
-                )
-
-                sources.append({
-                    "title": item.get("title", ""),
-                    "url": item.get("url", "")
-                })
-
-    prompt = message
-
-    if search_context:
-        prompt = (
-            "Aşağıdaki internet arama sonuçlarını kullanarak "
-            "kullanıcının sorusunu cevapla.\n\n"
-            "Arama sonuçları:\n"
-            + search_context[:12000]
-            + "\n\nKullanıcının sorusu:\n"
-            + message
+        answer = brain.process(
+            user_id=user_id,
+            message=message
         )
 
-    answer = generate_ai_response(prompt)
+        return jsonify({
+            "success": True,
+            "answer": answer,
+            "brain": True
+        })
 
-    return jsonify({
-        "success": True,
-        "answer": answer,
-        "sources": sources
-    })
+    except Exception:
+        logger.exception("Brain processing error")
+
+        return error(
+            "AI beyin sistemi cevap oluşturamadı.",
+            500
+        )
 
 
 # --------------------------------------------------
-# AYRI ARAMA API
+# SEARCH API
 # --------------------------------------------------
 
 @app.post("/api/search")
 def search():
+
     data = request.get_json(silent=True) or {}
 
     query = clean_text(data.get("query"))
@@ -304,20 +339,27 @@ def search():
     result = search_web(query)
 
     if not result.get("success"):
-        return error(result.get("error", "Arama başarısız."), 503)
+        return error(
+            result.get("error", "Arama başarısız."),
+            503
+        )
 
     return jsonify(result)
 
 
 # --------------------------------------------------
-# GÖRSEL OLUŞTURMA API
+# IMAGE API
 # --------------------------------------------------
 
 @app.post("/api/image")
 def image():
+
     data = request.get_json(silent=True) or {}
 
-    prompt = clean_text(data.get("prompt"), 1500)
+    prompt = clean_text(
+        data.get("prompt"),
+        1500
+    )
 
     if not prompt:
         return error("Görsel açıklaması gerekli.")
@@ -325,17 +367,21 @@ def image():
     result = generate_image(prompt)
 
     if not result.get("success"):
-        return error(result.get("error", "Görsel oluşturulamadı."), 503)
+        return error(
+            result.get("error", "Görsel oluşturulamadı."),
+            503
+        )
 
     return jsonify(result)
 
 
 # --------------------------------------------------
-# HATA YÖNETİMİ
+# ERROR HANDLERS
 # --------------------------------------------------
 
 @app.errorhandler(404)
 def not_found(exc):
+
     return jsonify({
         "success": False,
         "error": "İstenen sayfa bulunamadı."
@@ -344,19 +390,21 @@ def not_found(exc):
 
 @app.errorhandler(500)
 def server_error(exc):
-    logger.exception("Sunucu hatası")
+
+    logger.exception("Server error")
 
     return jsonify({
         "success": False,
-        "error": "Sunucuda beklenmeyen bir hata oluştu."
+        "error": "Sunucuda beklenmeyen hata oluştu."
     }), 500
 
 
 # --------------------------------------------------
-# BAŞLAT
+# START SERVER
 # --------------------------------------------------
 
 if __name__ == "__main__":
+
     port = int(os.environ.get("PORT", 3000))
 
     app.run(
