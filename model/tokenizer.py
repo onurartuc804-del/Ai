@@ -1,9 +1,34 @@
+class CharTokenizer:
 
-class Tokenizer:
+    def __init__(self, text=""):
+
+        chars = sorted(set(text))
+
+        if not chars:
+            chars = list(" abcdefghijklmnopqrstuvwxyz")
+
+        self.stoi = {
+            char: index
+            for index, char in enumerate(chars)
+        }
+
+        self.itos = {
+            index: char
+            for char, index in self.stoi.items()
+        }
+
+        self.unk = 0
+
     def encode(self, text):
-        return list(text.encode("utf-8"))
 
-    def decode(self, tokens):
-        return bytes(
-            [int(x) for x in tokens if 0 <= int(x) <= 255]
-        ).decode("utf-8", errors="replace")
+        return [
+            self.stoi.get(char, self.unk)
+            for char in text
+        ]
+
+    def decode(self, ids):
+
+        return "".join(
+            self.itos.get(int(index), "")
+            for index in ids
+        )
