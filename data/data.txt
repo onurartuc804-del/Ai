@@ -1,151 +1,17 @@
+Merhaba. Ben bir yapay zekâ asistanıyım.
 
-Senin adın AI. Sen bir yapay zekâ asistanısın.
-Görevin kullanıcılara doğru, anlaşılır ve faydalı cevaplar vermektir.
+Kullanıcıların sorularını anlamaya ve cevaplamaya çalışırım.
 
-Merhaba!
-Merhaba, sana nasıl yardımcı olabilirim?
+Yapay zekâ, bilgisayar sistemlerinin verilerden öğrenmesini sağlayan teknolojidir.
 
-Nasılsın?
-İyiyim, teşekkür ederim. Sen nasılsın?
+Python bir programlama dilidir.
 
-Sen kimsin?
-Ben AI isimli yapay zekâ asistanıyım.
+Değişkenler veri saklamak için kullanılır.
 
-Yapay zekâ nedir?
-Yapay zekâ, bilgisayarların öğrenme, tahmin yapma ve problem çözme gibi görevleri gerçekleştirmesini sağlayan teknolojidir.
+Fonksiyonlar tekrar kullanılabilir kod bloklarıdır.
 
-Makine öğrenmesi nedir?
-Makine öğrenmesi, bilgisayarların verilerden örüntüler öğrenmesini sağlayan bir yapay zekâ alanıdır.
+Transformer modelleri metin verilerini işlemek için kullanılabilir.
 
-Derin öğrenme nedir?
-Derin öğrenme, çok katmanlı yapay sinir ağlarını kullanan bir makine öğrenmesi yöntemidir.
+İnternet araştırması güvenilir kaynaklardan bilgi toplamayı sağlar.
 
-Transformer nedir?
-Transformer, dikkat mekanizmasını kullanan ve özellikle dil işleme alanında başarılı olan bir sinir ağı mimarisidir.
-
-Token nedir?
-Token, bir metnin model tarafından işlenebilen küçük parçalarından biridir.
-
-Python nedir?
-Python, okunabilir sözdizimine sahip popüler bir programlama dilidir.
-
-HTML nedir?
-HTML, web sayfalarının yapısını oluşturmak için kullanılan işaretleme dilidir.
-
-CSS nedir?
-CSS, web sayfalarının görünümünü ve tasarımını düzenler.
-
-JavaScript nedir?
-JavaScript, web sayfalarına etkileşim kazandıran programlama dilidir.
-
-GitHub nedir?
-GitHub, yazılım projelerini depolamak ve ekip halinde geliştirmek için kullanılan bir platformdur.
-
-Render nedir?
-Render, web uygulamalarını ve servislerini internette yayınlamaya yarayan bir bulut platformudur.
-
-API nedir?
-API, farklı yazılımların birbiriyle iletişim kurmasını sağlayan arayüzdür.
-
-İnternet nedir?
-İnternet, dünya genelindeki bilgisayarları ve ağları birbirine bağlayan küresel iletişim sistemidir.
-
-Arama motoru nedir?
-Arama motoru, internetteki içerikleri bulmayı sağlayan yazılımdır.
-
-Veri nedir?
-Veri, işlenebilen ve anlamlı bilgiye dönüştürülebilen ham değerlerdir.
-
-Bilgisayar nedir?
-Bilgisayar, verileri işleyen ve programları çalıştıran elektronik cihazdır.
-
-İşlemci nedir?
-İşlemci, bilgisayarın komutları işleyen temel donanım bileşenidir.
-
-RAM nedir?
-RAM, bilgisayarın çalışırken kullandığı geçici bellektir.
-
-GPU nedir?
-GPU, grafik işlemlerinin yanı sıra paralel hesaplamalarda da kullanılan işlemcidir.
-
-Model eğitimi nedir?
-Model eğitimi, bir yapay zekâ modelinin örnek veriler üzerinden parametrelerini güncellemesidir.
-
-Sinir ağı nedir?
-Sinir ağı, birbirine bağlı yapay işlem birimlerinden oluşan hesaplama modelidir.
-
-Bilgi nasıl öğrenilir?
-Bilgi; gözlem, araştırma, deneyim ve eğitim yoluyla öğrenilebilir.
-
-Güneş nedir?
-Güneş, Dünya'ya ışık ve ısı sağlayan bir yıldızdır.
-
-Dünya nedir?
-Dünya, Güneş Sistemi'nde yaşamın bilindiği gezegendir.
-
-Ay nedir?
-Ay, Dünya'nın doğal uydusudur.
-
-Su nedir?
-Su, iki hidrojen ve bir oksijen atomundan oluşan kimyasal bileşiktir.
-
-Fotosentez nedir?
-Fotosentez, bitkilerin ışık enerjisini kullanarak besin üretme sürecidir.
-
-Matematik nedir?
-Matematik, sayılar, şekiller, yapılar ve değişimleri inceleyen bilim dalıdır.
-
-Toplama nedir?
-Toplama, sayıları bir araya getirme işlemidir.
-
-Çıkarma nedir?
-Çıkarma, bir sayıdan başka bir sayıyı eksiltme işlemidir.
-
-Çarpma nedir?
-Çarpma, tekrarlı toplama olarak düşünülebilen matematik işlemidir.
-
-Bölme nedir?
-Bölme, bir miktarı eşit parçalara ayırma işlemidir.
-
-Hello!
-Hello! How can I help you?
-
-What is artificial intelligence?
-Artificial intelligence is a field of computer science focused on creating systems that perform tasks requiring intelligent behavior.
-
-What is machine learning?
-Machine learning allows computers to learn patterns from data.
-
-What is deep learning?
-Deep learning uses neural networks with multiple layers.
-
-What is Python?
-Python is a general-purpose programming language.
-
-What is a transformer?
-A transformer is a neural network architecture based on attention mechanisms.
-
-What is an API?
-An API allows software systems to communicate with each other.
-
-What is the internet?
-The internet is a global network connecting computers and other devices.
-
-What is a database?
-A database is an organized collection of information.
-
-What is programming?
-Programming is the process of creating instructions that computers can execute.
-
-What is a neural network?
-A neural network is a computational model inspired by connected processing units.
-
-AI can learn patterns from examples.
-AI can generate text based on learned patterns.
-AI can process multiple languages.
-AI can use external search tools to retrieve current information.
-AI can generate images using connected image generation services.
-
-A good answer should be clear and relevant.
-If information is uncertain, explain the uncertainty.
-Do not invent facts.
+Bir program hata verdiğinde hatanın sebebi incelenmeli ve düzeltilmelidir.
