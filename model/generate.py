@@ -1,80 +1,98 @@
-
 import torch
 
-from model.transformer import AITransformer
-from model.tokenizer import Tokenizer
-from model.config import MODEL_PATH, BLOCK_SIZE
-
-
-device = torch.device(
-    "cuda" if torch.cuda.is_available() else "cpu"
+from model.config import (
+    MODEL_FILE,
+    BLOCK_SIZE,
+    EMBED_DIM,
+    HEADS,
+    LAYERS,
+    DROPOUT
 )
 
-tokenizer = Tokenizer()
-model = None
+from model.transformer import TinyTransformer
+from model.tokenizer import CharTokenizer
 
 
-def load_model():
-    global model
+def generate(prompt, max_new_tokens=200):
 
-    if model is not None:
-        return model
+    if not MODEL_FILE.exists():
 
-    model = AITransformer().to(device)
-
-    try:
-        state = torch.load(
-            MODEL_PATH,
-            map_location=device,
-            weights_only=True
-        )
-        model.load_state_dict(state)
-        model.eval()
-    except FileNotFoundError:
-        model = None
-        raise RuntimeError(
-            "Model eğitilmemiş. Önce training/train.py çalıştır."
+        return (
+            "Transformer modeli henüz eğitilmemiş. "
+            "Önce training/train.py dosyasını çalıştır."
         )
 
-    return model
+    checkpoint = torch.load(
+        MODEL_FILE,
+        map_location="cpu",
+        weights_only=True
+    )
 
+    tokenizer = CharTokenizer()
 
-def generate(prompt, max_new_tokens=250):
-    current_model = load_model()
+    tokenizer.stoi = checkpoint["stoi"]
 
-    tokens = tokenizer.encode(prompt)
+    tokenizer.itos = {
+        int(key): value
+        for key, value in checkpoint["itos"].items()
+    }
 
-    if not tokens:
-        tokens = [32]
+    model = TinyTransformer(
+        len(tokenizer.stoi),
+        BLOCK_SIZE,
+        EMBED_DIM,
+        HEADS,
+        LAYERS,
+        DROPOUT
+    )
 
-    idx = torch.tensor(
-        [tokens[-BLOCK_SIZE:]],
-        dtype=torch.long,
-        device=device
+    model.load_state_dict(
+        checkpoint["state_dict"]
+    )
+
+    model.eval()
+
+    ids = tokenizer.encode(prompt)
+
+    ids = ids[-BLOCK_SIZE:]
+
+    if not ids:
+        return "Mesaj okunamadı."
+
+    x = torch.tensor(
+        [ids],
+        dtype=torch.long
     )
 
     with torch.no_grad():
-        for _ in range(max_new_tokens):
-            context = idx[:, -BLOCK_SIZE:]
 
-            logits = current_model(context)
+        for _ in range(max_new_tokens):
+
+            logits = model(
+                x[:, -BLOCK_SIZE:]
+            )
+
             logits = logits[:, -1, :]
 
             probabilities = torch.softmax(
-                logits / 0.8,
+                logits / 0.9,
                 dim=-1
             )
 
-            next_token = torch.multinomial(
+            next_id = torch.multinomial(
                 probabilities,
                 num_samples=1
             )
 
-            idx = torch.cat(
-                [idx, next_token],
+            x = torch.cat(
+                [x, next_id],
                 dim=1
             )
 
-    new_tokens = idx[0, len(tokens):].tolist()
+    generated = tokenizer.decode(
+        x[0].tolist()
+    )
 
-    return tokenizer.decode(new_tokens)
+    original = tokenizer.decode(ids)
+
+    return generated[len(original):].strip()
