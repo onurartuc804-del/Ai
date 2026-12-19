@@ -1,93 +1,117 @@
-
 import os
-import json
-import threading
+import sqlite3
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-MEMORY_DIR = os.path.join(BASE_DIR, "memory_data")
-MEMORY_FILE = os.path.join(MEMORY_DIR, "conversations.json")
-
-os.makedirs(MEMORY_DIR, exist_ok=True)
-
-_lock = threading.Lock()
+from pathlib import Path
 
 
-def load_memory():
-    """Kayıtlı konuşmaları yükle."""
-    with _lock:
-        if not os.path.exists(MEMORY_FILE):
-            return {}
+ROOT = Path(__file__).resolve().parent.parent
 
-        try:
-            with open(MEMORY_FILE, "r", encoding="utf-8") as file:
-                data = json.load(file)
-                return data if isinstance(data, dict) else {}
-        except (json.JSONDecodeError, OSError):
-            return {}
+DB = Path(
+    os.getenv(
+        "MEMORY_DB_PATH",
+        str(ROOT / "memory.sqlite3")
+    )
+)
 
 
-def save_memory(data):
-    """Konuşmaları güvenli şekilde kaydet."""
-    if not isinstance(data, dict):
-        raise ValueError("Memory verisi dict olmalıdır.")
+def connect():
 
-    with _lock:
-        os.makedirs(MEMORY_DIR, exist_ok=True)
+    con = sqlite3.connect(
+        DB,
+        timeout=20
+    )
 
-        temp_file = MEMORY_FILE + ".tmp"
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
 
-        with open(temp_file, "w", encoding="utf-8") as file:
-            json.dump(data, file, ensure_ascii=False, indent=2)
-
-        os.replace(temp_file, MEMORY_FILE)
+    return con
 
 
 def add_message(user_id, role, content):
-    """Yeni mesaj ekle."""
-    if not user_id or role not in ("user", "assistant"):
+
+    if role not in ("user", "assistant"):
         return False
 
-    if not isinstance(content, str) or not content.strip():
+    if not content.strip():
         return False
 
-    data = load_memory()
+    with connect() as con:
 
-    user_id = str(user_id)
+        con.execute(
+            """
+            INSERT INTO messages
+            (user_id, role, content)
+            VALUES (?, ?, ?)
+            """,
+            (
+                str(user_id),
+                role,
+                content[-20000:]
+            )
+        )
 
-    if user_id not in data:
-        data[user_id] = []
+        con.execute(
+            """
+            DELETE FROM messages
+            WHERE user_id = ?
+            AND id NOT IN (
+                SELECT id
+                FROM messages
+                WHERE user_id = ?
+                ORDER BY id DESC
+                LIMIT 100
+            )
+            """,
+            (
+                str(user_id),
+                str(user_id)
+            )
+        )
 
-    data[user_id].append({
-        "role": role,
-        "content": content.strip()
-    })
-
-    # Son 100 mesajı sakla.
-    data[user_id] = data[user_id][-100:]
-
-    save_memory(data)
     return True
 
 
 def get_history(user_id, limit=20):
-    """Önceki konuşmaları getir."""
-    data = load_memory()
 
-    history = data.get(str(user_id), [])
+    with connect() as con:
 
-    return history[-limit:]
+        rows = con.execute(
+            """
+            SELECT role, content
+            FROM messages
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (
+                str(user_id),
+                int(limit)
+            )
+        ).fetchall()
+
+    return [
+        {
+            "role": role,
+            "content": content
+        }
+        for role, content in reversed(rows)
+    ]
 
 
 def clear_memory(user_id):
-    """Bir kullanıcının konuşma hafızasını temizle."""
-    data = load_memory()
 
-    user_id = str(user_id)
+    with connect() as con:
 
-    if user_id in data:
-        del data[user_id]
-        save_memory(data)
-        return True
+        con.execute(
+            "DELETE FROM messages WHERE user_id = ?",
+            (str(user_id),)
+        )
 
-    return False
+    return True
