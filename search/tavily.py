@@ -2,19 +2,21 @@ import os
 import requests
 
 
-TAVILY_URL = "https://api.tavily.com/search"
+def tavily_search(query):
 
-
-def search_web(query):
-    api_key = os.getenv("TAVILY_API_KEY")
+    api_key = os.getenv(
+        "TAVILY_API_KEY"
+    )
 
     if not api_key:
+
         raise RuntimeError(
-            "TAVILY_API_KEY Render ortam değişkenlerinde bulunamadı."
+            "TAVILY_API_KEY ayarlanmamış."
         )
 
     response = requests.post(
-        TAVILY_URL,
+        "https://api.tavily.com/search",
+
         json={
             "api_key": api_key,
             "query": query,
@@ -22,7 +24,8 @@ def search_web(query):
             "max_results": 5,
             "include_answer": True
         },
-        timeout=30
+
+        timeout=35
     )
 
     response.raise_for_status()
@@ -30,7 +33,8 @@ def search_web(query):
     data = response.json()
 
     return {
-        "answer": data.get("answer", ""),
+        "answer": data.get("answer") or "",
+
         "results": [
             {
                 "title": item.get("title", ""),
