@@ -1,123 +1,126 @@
-
 import os
 import torch
-import torch.nn as nn
+import torch.nn.functional as F
 
 from torch.utils.data import DataLoader
 
 from model.config import (
-    DATA_DIR,
-    MODEL_PATH,
-    BATCH_SIZE,
-    LEARNING_RATE,
-    EPOCHS
+    DATA_FILE,
+    MODEL_FILE,
+    BLOCK_SIZE,
+    EMBED_DIM,
+    HEADS,
+    LAYERS,
+    DROPOUT,
+    LEARNING_RATE
 )
 
-from model.transformer import AITransformer
+from model.tokenizer import CharTokenizer
+from model.transformer import TinyTransformer
 from training.dataset import TextDataset
 
 
-# Cihaz
-device = torch.device(
-    "cuda" if torch.cuda.is_available() else "cpu"
-)
+def main():
 
-print("Eğitim cihazı:", device)
+    if not DATA_FILE.exists():
+        raise FileNotFoundError(
+            f"Eğitim verisi bulunamadı: {DATA_FILE}"
+        )
 
-
-# Veri dosyası
-data_file = os.path.join(DATA_DIR, "data.txt")
-
-if not os.path.isfile(data_file):
-    raise FileNotFoundError(
-        f"Eğitim verisi bulunamadı: {data_file}"
+    text = DATA_FILE.read_text(
+        encoding="utf-8"
     )
 
-dataset = TextDataset(data_file)
+    if len(text) < BLOCK_SIZE + 2:
+        raise ValueError(
+            "Eğitim verisi çok kısa."
+        )
 
-if len(dataset) == 0:
-    raise RuntimeError(
-        "data/data.txt boş veya yeterli uzunlukta değil."
+    tokenizer = CharTokenizer(text)
+
+    ids = tokenizer.encode(text)
+
+    dataset = TextDataset(
+        ids,
+        BLOCK_SIZE
     )
 
-print("Eğitim örneği:", len(dataset))
+    loader = DataLoader(
+        dataset,
+        batch_size=16,
+        shuffle=True
+    )
 
+    model = TinyTransformer(
+        len(tokenizer.stoi),
+        BLOCK_SIZE,
+        EMBED_DIM,
+        HEADS,
+        LAYERS,
+        DROPOUT
+    )
 
-# DataLoader
-loader = DataLoader(
-    dataset,
-    batch_size=BATCH_SIZE,
-    shuffle=True
-)
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=LEARNING_RATE
+    )
 
-
-# Model
-model = AITransformer().to(device)
-
-optimizer = torch.optim.AdamW(
-    model.parameters(),
-    lr=LEARNING_RATE
-)
-
-loss_function = nn.CrossEntropyLoss()
-
-
-# Model klasörünü oluştur
-os.makedirs(
-    os.path.dirname(MODEL_PATH),
-    exist_ok=True
-)
-
-
-# Eğitim
-for epoch in range(EPOCHS):
+    epochs = int(
+        os.getenv("EPOCHS", "3")
+    )
 
     model.train()
-    total_loss = 0.0
 
-    for x, y in loader:
+    for epoch in range(epochs):
 
-        x = x.to(device)
-        y = y.to(device)
+        total_loss = 0
 
-        optimizer.zero_grad()
+        for x, y in loader:
 
-        logits = model(x)
+            logits = model(x)
 
-        loss = loss_function(
-            logits.reshape(-1, logits.size(-1)),
-            y.reshape(-1)
+            loss = F.cross_entropy(
+                logits.reshape(
+                    -1,
+                    logits.size(-1)
+                ),
+                y.reshape(-1)
+            )
+
+            optimizer.zero_grad()
+
+            loss.backward()
+
+            torch.nn.utils.clip_grad_norm_(
+                model.parameters(),
+                1.0
+            )
+
+            optimizer.step()
+
+            total_loss += loss.item()
+
+        average = total_loss / max(
+            1,
+            len(loader)
         )
 
-        loss.backward()
-
-        torch.nn.utils.clip_grad_norm_(
-            model.parameters(),
-            1.0
+        print(
+            f"Epoch {epoch + 1}/{epochs} "
+            f"Loss: {average:.4f}"
         )
 
-        optimizer.step()
-
-        total_loss += loss.item()
-
-    average_loss = total_loss / len(loader)
-
-    print(
-        f"Epoch {epoch + 1}/{EPOCHS} "
-        f"- Loss: {average_loss:.4f}"
-    )
-
-    # Her epoch sonunda kaydet
     torch.save(
-        model.state_dict(),
-        MODEL_PATH
+        {
+            "state_dict": model.state_dict(),
+            "stoi": tokenizer.stoi,
+            "itos": tokenizer.itos
+        },
+        MODEL_FILE
     )
 
-    print(
-        "Model kaydedildi:",
-        os.path.exists(MODEL_PATH),
-        MODEL_PATH
-    )
+    print("Model kaydedildi:", MODEL_FILE)
 
 
-print("MODEL EĞİTİMİ TAMAMLANDI!")
+if __name__ == "__main__":
+    main()
