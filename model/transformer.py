@@ -1,72 +1,81 @@
-
 import torch
 import torch.nn as nn
 
-from model.config import (
-    VOCAB_SIZE,
-    BLOCK_SIZE,
-    EMBED_SIZE,
-    NUM_HEADS,
-    NUM_LAYERS,
-    DROPOUT
-)
 
+class TinyTransformer(nn.Module):
 
-class AITransformer(nn.Module):
-    def __init__(self):
+    def __init__(
+        self,
+        vocab_size,
+        block_size=128,
+        embed_dim=128,
+        heads=4,
+        layers=2,
+        dropout=0.1
+    ):
+
         super().__init__()
 
-        self.token_embedding = nn.Embedding(
-            VOCAB_SIZE, EMBED_SIZE
+        self.block_size = block_size
+
+        self.token = nn.Embedding(
+            vocab_size,
+            embed_dim
         )
 
-        self.position_embedding = nn.Embedding(
-            BLOCK_SIZE, EMBED_SIZE
+        self.position = nn.Embedding(
+            block_size,
+            embed_dim
         )
 
-        layer = nn.TransformerEncoderLayer(
-            d_model=EMBED_SIZE,
-            nhead=NUM_HEADS,
-            dim_feedforward=EMBED_SIZE * 4,
-            dropout=DROPOUT,
-            batch_first=True,
-            activation="gelu"
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=embed_dim,
+            nhead=heads,
+            dim_feedforward=embed_dim * 4,
+            dropout=dropout,
+            batch_first=True
         )
 
-        self.transformer = nn.TransformerEncoder(
-            layer,
-            num_layers=NUM_LAYERS
+        self.encoder = nn.TransformerEncoder(
+            encoder_layer,
+            num_layers=layers
         )
 
-        self.norm = nn.LayerNorm(EMBED_SIZE)
-        self.output = nn.Linear(EMBED_SIZE, VOCAB_SIZE)
+        self.norm = nn.LayerNorm(embed_dim)
 
-    def forward(self, idx):
-        batch, length = idx.shape
+        self.output = nn.Linear(
+            embed_dim,
+            vocab_size
+        )
+
+    def forward(self, x):
+
+        batch, sequence = x.shape
 
         positions = torch.arange(
-            length, device=idx.device
-        )
+            sequence,
+            device=x.device
+        ).unsqueeze(0)
 
-        x = (
-            self.token_embedding(idx)
-            + self.position_embedding(positions)
+        embeddings = (
+            self.token(x) +
+            self.position(positions)
         )
 
         mask = torch.triu(
             torch.ones(
-                length,
-                length,
-                device=idx.device
+                sequence,
+                sequence,
+                device=x.device
             ),
             diagonal=1
         ).bool()
 
-        x = self.transformer(
-            x,
+        result = self.encoder(
+            embeddings,
             mask=mask
         )
 
-        x = self.norm(x)
+        result = self.norm(result)
 
-        return self.output(x)
+        return self.output(result)
