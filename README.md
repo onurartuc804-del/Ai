@@ -1,69 +1,33 @@
+# AI Assistant
 
-# AI
-
-Kendi Transformer tabanlı yapay zekâ projem.
+Python ve Transformer tabanlı yapay zekâ projesi.
 
 ## Özellikler
 
-- Transformer dil modeli
-- Türkçe ve İngilizce metin işleme
-- Tavily internet araması
+- Transformer metin modeli
+- Beyin ve karar sistemi
+- Konuşma hafızası
+- Tavily internet araştırması
 - Hugging Face görsel üretimi
-- Flask API sunucusu
-- Web tabanlı kullanıcı arayüzü
-- Model eğitim sistemi
-
-## Teknolojiler
-
-- Python
-- PyTorch
-- Flask
-- JavaScript
-- HTML
-- CSS
-- Hugging Face
-- Tavily
-
-## Kurulum
-
-Paketleri yükle:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Eğitim
-
-```bash
-python -m training.train
-```
-
-## Sunucuyu başlat
-
-```bash
-python server.py
-```
+- Flask web arayüzü
 
 ## Render
 
-Build:
+Build Command:
 
-```bash
 pip install -r requirements.txt
-```
 
-Start:
+Start Command:
 
-```bash
 gunicorn server:app
-```
+
+## Eğitim
+
+python -m training.train
 
 ## Environment Variables
 
-HF_TOKEN
-
-HF_SPACE_ID
-
 TAVILY_API_KEY
-
-API anahtarlarını gizli tut.
+HF_TOKEN
+HF_SPACE_ID
+HF_IMAGE_API_NAME
