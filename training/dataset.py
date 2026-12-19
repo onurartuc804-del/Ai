@@ -1,31 +1,29 @@
 import torch
 from torch.utils.data import Dataset
 
-from model.tokenizer import Tokenizer
-from model.config import BLOCK_SIZE
-
 
 class TextDataset(Dataset):
-    def __init__(self, file_path):
-        self.tokenizer = Tokenizer()
 
-        with open(
-            file_path,
-            "r",
-            encoding="utf-8"
-        ) as file:
-            text = file.read()
+    def __init__(self, ids, block_size):
 
-        self.data = torch.tensor(
-            self.tokenizer.encode(text),
+        self.ids = torch.tensor(
+            ids,
             dtype=torch.long
         )
 
+        self.block_size = block_size
+
     def __len__(self):
-        return max(0, len(self.data) - BLOCK_SIZE - 1)
+
+        return max(
+            0,
+            len(self.ids) - self.block_size
+        )
 
     def __getitem__(self, index):
-        x = self.data[index:index + BLOCK_SIZE]
-        y = self.data[index + 1:index + BLOCK_SIZE + 1]
 
-        return x, y
+        chunk = self.ids[
+            index:index + self.block_size + 1
+        ]
+
+        return chunk[:-1], chunk[1:]
