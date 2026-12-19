@@ -1,7 +1,5 @@
-
-flask
-gunicorn
-requests
-torch
-gradio_client
-huggingface_hub
+Flask>=3.1,<4
+requests>=2.32,<3
+gunicorn>=23,<24
+torch>=2.4
+gradio_client>=1.0
