@@ -1,43 +1,35 @@
 class Planner:
 
-    def create_plan(self, intent, message):
-
+    def create_plan(self, intent):
         plans = {
-            "greeting": [
-                "Selamlaş",
-                "Doğal bir sohbet başlat"
-            ],
-
             "research": [
-                "Araştırma konusunu belirle",
-                "İnternetten kaynakları bul",
-                "Kaynakları karşılaştır",
-                "Sonuçları açıkla",
-                "Kaynak bağlantılarını ver"
+                "Soruyu analiz et",
+                "İnternette araştır",
+                "Kaynakları incele",
+                "Bilgileri karşılaştır",
+                "Cevabı hazırla"
             ],
-
             "coding": [
-                "İstenen kodu anla",
-                "Gerekli yapıyı belirle",
+                "İsteği anla",
+                "Kod yapısını belirle",
                 "Kodu oluştur",
                 "Kodu kontrol et"
             ],
-
-            "explanation": [
-                "Konuyu anla",
-                "Gerekli bilgileri belirle",
-                "Anlaşılır bir açıklama oluştur"
-            ],
-
             "calculation": [
                 "İşlemi belirle",
-                "Hesaplamayı yap",
+                "Hesapla",
                 "Sonucu kontrol et"
+            ],
+            "explanation": [
+                "Konuyu analiz et",
+                "Önemli bilgileri belirle",
+                "Açıklama oluştur"
             ]
         }
 
         return plans.get(intent, [
             "Mesajı analiz et",
             "Uygun cevap yöntemini seç",
-            "Cevabı oluştur"
+            "Cevabı oluştur",
+            "Cevabı kontrol et"
         ])
