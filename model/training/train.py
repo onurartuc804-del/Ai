@@ -17,25 +17,41 @@ from model.transformer import AITransformer
 from training.dataset import TextDataset
 
 
+# Cihaz
 device = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
 
+print("Eğitim cihazı:", device)
+
+
+# Veri dosyası
 data_file = os.path.join(DATA_DIR, "data.txt")
+
+if not os.path.isfile(data_file):
+    raise FileNotFoundError(
+        f"Eğitim verisi bulunamadı: {data_file}"
+    )
 
 dataset = TextDataset(data_file)
 
 if len(dataset) == 0:
     raise RuntimeError(
-        "data/data.txt dosyasına daha fazla eğitim metni ekle."
+        "data/data.txt boş veya yeterli uzunlukta değil."
     )
 
+print("Eğitim örneği:", len(dataset))
+
+
+# DataLoader
 loader = DataLoader(
     dataset,
     batch_size=BATCH_SIZE,
     shuffle=True
 )
 
+
+# Model
 model = AITransformer().to(device)
 
 optimizer = torch.optim.AdamW(
@@ -45,11 +61,22 @@ optimizer = torch.optim.AdamW(
 
 loss_function = nn.CrossEntropyLoss()
 
+
+# Model klasörünü oluştur
+os.makedirs(
+    os.path.dirname(MODEL_PATH),
+    exist_ok=True
+)
+
+
+# Eğitim
 for epoch in range(EPOCHS):
+
     model.train()
-    total_loss = 0
+    total_loss = 0.0
 
     for x, y in loader:
+
         x = x.to(device)
         y = y.to(device)
 
@@ -80,9 +107,17 @@ for epoch in range(EPOCHS):
         f"- Loss: {average_loss:.4f}"
     )
 
+    # Her epoch sonunda kaydet
     torch.save(
         model.state_dict(),
         MODEL_PATH
     )
 
-print("Model eğitimi tamamlandı.")
+    print(
+        "Model kaydedildi:",
+        os.path.exists(MODEL_PATH),
+        MODEL_PATH
+    )
+
+
+print("MODEL EĞİTİMİ TAMAMLANDI!")
