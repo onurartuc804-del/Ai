@@ -1,93 +1,110 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101114">
-  <title>AI — Yapay Zekâ</title>
-  <link rel="stylesheet" href="/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI - Yapay Zekâ</title>
+
+    <link rel="stylesheet" href="/style.css">
 </head>
+
 <body>
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-icon">AI</div>
-        <span>AI</span>
-      </div>
 
-      <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
+<main class="container">
 
-      <div class="sidebar-label">ARAÇLAR</div>
-      <button class="nav-item active" data-panel="chatPanel">◈ Sohbet</button>
-      <button class="nav-item" data-panel="imagePanel">▧ Görsel oluştur</button>
+    <header>
+        <h1>AI</h1>
+        <p>Yapay zekâ asistanı</p>
+        <span id="status">Bağlanıyor...</span>
+    </header>
 
-      <div class="sidebar-bottom">
-        <span class="status-dot"></span>
-        <span>AI sistemi</span>
-        <span id="systemStatus">Kontrol ediliyor</span>
-      </div>
-    </aside>
+    <nav>
+        <button class="tab active" data-tab="chat">
+            Sohbet
+        </button>
 
-    <main class="main">
-      <header class="topbar">
-        <button id="menuButton" class="mobile-menu" aria-label="Menüyü aç">☰</button>
-        <div class="top-title">AI <span class="version">Beta</span></div>
-        <div class="top-right">Transformer Engine</div>
-      </header>
+        <button class="tab" data-tab="search">
+            İnternet Araştırması
+        </button>
 
-      <section id="chatPanel" class="panel active">
-        <div class="welcome" id="welcome">
-          <div class="welcome-logo">AI</div>
-          <h1>Nasıl yardımcı olabilirim?</h1>
-          <p>Bir soru sor veya bir konu hakkında konuşmaya başla.</p>
-          <div class="suggestions">
-            <button class="suggestion" data-prompt="Yapay zekâ nasıl çalışır?">Yapay zekâyı açıkla</button>
-            <button class="suggestion" data-prompt="Python öğrenmeye nasıl başlayabilirim?">Python öğren</button>
-            <button class="suggestion" data-prompt="Uzay hakkında ilginç bilgiler ver.">Uzayı keşfet</button>
-          </div>
+        <button class="tab" data-tab="image">
+            Görsel Üret
+        </button>
+    </nav>
+
+    <section id="chat" class="panel active">
+
+        <div id="messages">
+            <div class="message bot">
+                Merhaba! Sana nasıl yardımcı olabilirim?
+            </div>
         </div>
 
-        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chatForm">
 
-        <div class="composer-area">
-          <label class="search-toggle">
-            <input type="checkbox" id="searchToggle">
-            <span>İnternette ara</span>
-          </label>
+            <textarea
+                id="message"
+                placeholder="Mesajını yaz..."
+                required
+            ></textarea>
 
-          <form id="chatForm" class="composer">
-            <textarea id="messageInput" rows="1" maxlength="4000"
-              placeholder="AI'ye bir şey sor..." required></textarea>
-            <button id="sendButton" type="submit" aria-label="Gönder">↑</button>
-          </form>
-          <p class="disclaimer">AI yanlış bilgi üretebilir. Önemli bilgileri kontrol et.</p>
-        </div>
-      </section>
+            <label>
+                <input type="checkbox" id="forceSearch">
+                İnternette araştır
+            </label>
 
-      <section id="imagePanel" class="panel image-panel">
-        <div class="image-content">
-          <div class="welcome-logo">✦</div>
-          <h1>Görsel oluştur</h1>
-          <p>Hayalindeki görseli metinle tarif et.</p>
+            <button type="submit">
+                Gönder
+            </button>
 
-          <form id="imageForm" class="image-form">
-            <textarea id="imageInput" rows="4" maxlength="1500"
-              placeholder="Örneğin: Geleceğin şehrinde gün batımı, sinematik ışıklar..."
-              required></textarea>
-            <button type="submit" id="imageButton">✦ Görsel oluştur</button>
-          </form>
+        </form>
 
-          <p id="imageStatus" class="status-message"></p>
+    </section>
 
-          <div class="generated-container">
-            <img id="generatedImage" alt="AI tarafından oluşturulan görsel">
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+    <section id="search" class="panel">
 
-  <script src="/app.js" defer></script>
+        <form id="searchForm">
+
+            <input
+                id="query"
+                placeholder="Ne araştırayım?"
+                required
+            >
+
+            <button type="submit">
+                Ara
+            </button>
+
+        </form>
+
+        <div id="searchResults"></div>
+
+    </section>
+
+    <section id="image" class="panel">
+
+        <form id="imageForm">
+
+            <input
+                id="prompt"
+                placeholder="Nasıl bir görsel oluşturulsun?"
+                required
+            >
+
+            <button type="submit">
+                Görsel oluştur
+            </button>
+
+        </form>
+
+        <div id="imageResult"></div>
+
+    </section>
+
+</main>
+
+<script src="/app.js"></script>
+
 </body>
 </html>
