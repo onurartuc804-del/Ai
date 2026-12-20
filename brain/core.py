@@ -1,5 +1,5 @@
 
-from brain.intent import IntentDetector
+from brain.inent import IntentDetector
 from brain.planner import Planner
 from brain.decision import DecisionEngine
 from brain.reasoning import ReasoningEngine
@@ -44,6 +44,7 @@ class AIBrain:
 
         if intent == "greeting":
             answer = "Merhaba! Sana nasıl yardımcı olabilirim?"
+
         else:
             analysis = self.reasoning.analyze(
                 message,
@@ -58,11 +59,15 @@ class AIBrain:
             if self.decision.choose(intent) == "web":
                 try:
                     research_data = self.research.search(message)
+
                     research_text = self.research.format(
                         research_data
                     )
+
                 except Exception as exc:
-                    answer = f"İnternet araştırması yapılamadı: {exc}"
+                    answer = (
+                        f"İnternet araştırması yapılamadı: {exc}"
+                    )
                     self._save(user_id, message, answer)
                     return answer
 
