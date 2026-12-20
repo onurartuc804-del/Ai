@@ -4,22 +4,4 @@ services:
     runtime: python
 
     buildCommand: pip install -r requirements.txt
-
     startCommand: gunicorn server:app
-
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.9
-
-      - key: TAVILY_API_KEY
-        sync: false
-
-      - key: HF_TOKEN
-        sync: false
-
-      - key: HF_SPACE_ID
-        value: 31kurbaga/Realtime-FLUX
-
-      - key: HF_IMAGE_API_NAME
-        value: /infer
-        sync: false
