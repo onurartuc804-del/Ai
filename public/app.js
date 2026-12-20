@@ -7,31 +7,53 @@ if (!userId) {
     localStorage.setItem("ai_user_id", userId);
 }
 
+
+// API isteği ve güvenli JSON kontrolü
+
 async function post(url, data) {
 
     const response = await fetch(url, {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         },
         body: JSON.stringify(data)
     });
 
-    const result = await response.json();
+    const contentType = response.headers.get("content-type") || "";
+    const text = await response.text();
+
+    if (!contentType.includes("application/json")) {
+        throw new Error(
+            `Sunucu JSON yerine HTML/metin döndürdü. HTTP ${response.status}: ` +
+            text.slice(0, 250)
+        );
+    }
+
+    let result;
+
+    try {
+        result = JSON.parse(text);
+    } catch {
+        throw new Error("Sunucudan geçersiz JSON geldi.");
+    }
 
     if (!response.ok) {
-        throw new Error(result.error || "İstek başarısız.");
+        throw new Error(result.error || `HTTP ${response.status}`);
     }
 
     return result;
 }
+
+
+// Mesaj ekleme
 
 function addMessage(text, type) {
 
     const element = document.createElement("div");
 
     element.className = "message " + type;
-
     element.textContent = text;
 
     $("messages").appendChild(element);
@@ -56,7 +78,11 @@ document.querySelectorAll(".tab").forEach(button => {
 
         button.classList.add("active");
 
-        $(button.dataset.tab).classList.add("active");
+        const panel = $(button.dataset.tab);
+
+        if (panel) {
+            panel.classList.add("active");
+        }
 
     });
 
@@ -90,7 +116,8 @@ $("chatForm").addEventListener("submit", async event => {
             search: $("forceSearch").checked
         });
 
-        waiting.textContent = result.answer;
+        waiting.textContent =
+            result.answer || "Boş cevap alındı.";
 
     } catch (error) {
 
@@ -119,14 +146,15 @@ $("searchForm").addEventListener("submit", async event => {
             (result.answer || "") +
             "\n\n" +
             (result.results || []).map(item =>
-                item.title + "\n" +
-                item.content + "\n" +
-                item.url
+                (item.title || "") + "\n" +
+                (item.content || "") + "\n" +
+                (item.url || "")
             ).join("\n\n");
 
     } catch (error) {
 
-        $("searchResults").textContent = error.message;
+        $("searchResults").textContent =
+            "Hata: " + error.message;
 
     }
 
@@ -151,7 +179,11 @@ $("imageForm").addEventListener("submit", async event => {
 
         $("imageResult").textContent = "";
 
-        if (url.startsWith("https://") || url.startsWith("http://")) {
+        if (
+            typeof url === "string" &&
+            (url.startsWith("https://") ||
+             url.startsWith("http://"))
+        ) {
 
             const img = document.createElement("img");
 
@@ -162,13 +194,15 @@ $("imageForm").addEventListener("submit", async event => {
 
         } else {
 
-            $("imageResult").textContent = url;
+            $("imageResult").textContent =
+                url || "Görsel adresi alınamadı.";
 
         }
 
     } catch (error) {
 
-        $("imageResult").textContent = error.message;
+        $("imageResult").textContent =
+            "Hata: " + error.message;
 
     }
 
@@ -177,16 +211,35 @@ $("imageForm").addEventListener("submit", async event => {
 
 // Sistem kontrolü
 
-fetch("/api/health")
-    .then(response => response.json())
-    .then(data => {
+async function checkHealth() {
+
+    try {
+
+        const response = await fetch("/api/health", {
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        const contentType =
+            response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+            throw new Error("API JSON yerine HTML döndürdü.");
+        }
+
+        const data = await response.json();
 
         $("status").textContent =
             data.ok ? "Sistem çevrimiçi" : "Kontrol gerekli";
 
-    })
-    .catch(() => {
+    } catch (error) {
 
-        $("status").textContent = "Bağlantı hatası";
+        $("status").textContent =
+            "Bağlantı hatası: " + error.message;
 
-    });
+    }
+
+}
+
+checkHealth();
