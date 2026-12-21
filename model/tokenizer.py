@@ -1,23 +1,46 @@
+
 class CharTokenizer:
 
-    def __init__(self, text=""):
+    UNK_TOKEN = "<UNK>"
 
-        chars = sorted(set(text))
+    def __init__(self, text="", stoi=None):
 
-        if not chars:
-            chars = list(" abcdefghijklmnopqrstuvwxyz")
+        if stoi is not None:
+            self.stoi = {
+                str(char): int(index)
+                for char, index in stoi.items()
+            }
 
-        self.stoi = {
-            char: index
-            for index, char in enumerate(chars)
-        }
+            if self.UNK_TOKEN not in self.stoi:
+                next_id = max(self.stoi.values(), default=-1) + 1
+                self.stoi[self.UNK_TOKEN] = next_id
+
+        else:
+            chars = sorted(set(text))
+
+            if not chars:
+                chars = list(
+                    " abcdefghijklmnopqrstuvwxyz"
+                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                    "0123456789"
+                    "çğıöşüÇĞİÖŞÜ"
+                    ".,!?;:-_()[]{}'\"/@#%&*+="
+                )
+
+            self.stoi = {
+                self.UNK_TOKEN: 0
+            }
+
+            for char in chars:
+                if char != self.UNK_TOKEN:
+                    self.stoi[char] = len(self.stoi)
 
         self.itos = {
             index: char
             for char, index in self.stoi.items()
         }
 
-        self.unk = 0
+        self.unk = self.stoi[self.UNK_TOKEN]
 
     def encode(self, text):
 
@@ -28,7 +51,25 @@ class CharTokenizer:
 
     def decode(self, ids):
 
-        return "".join(
-            self.itos.get(int(index), "")
-            for index in ids
-        )
+        result = []
+
+        for index in ids:
+            index = int(index)
+            char = self.itos.get(index, "")
+
+            if char != self.UNK_TOKEN:
+                result.append(char)
+
+        return "".join(result)
+
+    def save(self):
+
+        return {
+            "stoi": self.stoi,
+            "itos": self.itos
+        }
+
+    @classmethod
+    def load(cls, data):
+
+        return cls(stoi=data["stoi"])
