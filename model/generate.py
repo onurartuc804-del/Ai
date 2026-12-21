@@ -15,27 +15,23 @@ from model.transformer import TinyTransformer
 from model.tokenizer import CharTokenizer
 
 
-# Modeli bellekte tut
 _cached_model = None
 _cached_tokenizer = None
 _cached_mtime = None
 
 
 def load_model():
-
     global _cached_model
     global _cached_tokenizer
     global _cached_mtime
 
     if not MODEL_FILE.exists():
         raise FileNotFoundError(
-            "Transformer modeli bulunamadı. "
-            "Önce eğitim yapmalısın."
+            "Transformer modeli bulunamadı. Eğitim yapmalısın."
         )
 
     current_mtime = MODEL_FILE.stat().st_mtime
 
-    # Model daha önce yüklenmişse tekrar yükleme
     if (
         _cached_model is not None
         and _cached_mtime == current_mtime
@@ -48,28 +44,41 @@ def load_model():
         weights_only=True
     )
 
-    if "state_dict" not in checkpoint:
-        raise ValueError("Model dosyası hatalı: state_dict eksik.")
+    required = ["state_dict", "stoi"]
 
-    if "stoi" not in checkpoint:
-        raise ValueError("Model dosyası hatalı: tokenizer sözlüğü eksik.")
+    for key in required:
+        if key not in checkpoint:
+            raise ValueError(
+                f"Model dosyasında {key} eksik."
+            )
 
     tokenizer = CharTokenizer(
         stoi=checkpoint["stoi"]
     )
 
-    saved_block_size = checkpoint.get(
-        "block_size",
-        BLOCK_SIZE
+    block_size = int(
+        checkpoint.get("block_size", BLOCK_SIZE)
+    )
+
+    embed_dim = int(
+        checkpoint.get("embed_dim", EMBED_DIM)
+    )
+
+    heads = int(
+        checkpoint.get("heads", HEADS)
+    )
+
+    layers = int(
+        checkpoint.get("layers", LAYERS)
     )
 
     model = TinyTransformer(
-        len(tokenizer.stoi),
-        saved_block_size,
-        EMBED_DIM,
-        HEADS,
-        LAYERS,
-        DROPOUT
+        vocab_size=len(tokenizer.stoi),
+        block_size=block_size,
+        embed_dim=embed_dim,
+        heads=heads,
+        layers=layers,
+        dropout=DROPOUT
     )
 
     model.load_state_dict(
@@ -83,6 +92,12 @@ def load_model():
     _cached_tokenizer = tokenizer
     _cached_mtime = current_mtime
 
+    print("TRANSFORMER MODEL YÜKLENDİ")
+    print("Block size:", block_size)
+    print("Embedding:", embed_dim)
+    print("Heads:", heads)
+    print("Layers:", layers)
+
     return model, tokenizer
 
 
@@ -92,28 +107,18 @@ def generate(
     temperature=0.8,
     top_k=40
 ):
-
     try:
-
         if not isinstance(prompt, str):
-            return "Hata: Mesaj metin olmalıdır."
+            return "Mesaj metin olmalıdır."
 
         prompt = prompt.strip()
 
         if not prompt:
             return "Lütfen bir mesaj yaz."
 
-        if not MODEL_FILE.exists():
-            return (
-                "Transformer modeli henüz eğitilmemiş. "
-                "Önce training/train.py dosyasını çalıştır."
-            )
-
         model, tokenizer = load_model()
 
-        block_size = model.position_embedding.shape[1] if hasattr(
-            model, "position_embedding"
-        ) else BLOCK_SIZE
+        block_size = model.block_size
 
         ids = tokenizer.encode(prompt)
 
@@ -138,7 +143,6 @@ def generate(
         )
 
         with torch.no_grad():
-
             for _ in range(max_new_tokens):
 
                 logits = model(
@@ -146,10 +150,8 @@ def generate(
                 )
 
                 logits = logits[:, -1, :]
-
                 logits = logits / temperature
 
-                # En yüksek olasılıklı tokenları tut
                 if top_k > 0:
                     k = min(
                         int(top_k),
@@ -188,7 +190,6 @@ def generate(
                     dim=1
                 )
 
-        # Yalnızca yeni üretilen tokenları çöz
         new_ids = x[0, len(ids):].tolist()
 
         answer = tokenizer.decode(
@@ -196,12 +197,9 @@ def generate(
         ).strip()
 
         if not answer:
-            return "Model boş cevap üretti. Eğitim verisini kontrol et."
+            return "Model boş cevap üretti."
 
         return answer
-
-    except FileNotFoundError as error:
-        return str(error)
 
     except Exception as error:
         print(
@@ -209,7 +207,4 @@ def generate(
             repr(error)
         )
 
-        return (
-            "Cevap üretme hatası: "
-            + str(error)
-        )
+        return "Cevap üretme hatası: " + str(error)
