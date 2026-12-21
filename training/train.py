@@ -14,7 +14,10 @@ from model.config import (
     HEADS,
     LAYERS,
     DROPOUT,
-    LEARNING_RATE
+    LEARNING_RATE,
+    BATCH_SIZE,
+    EPOCHS,
+    DEVICE
 )
 
 from model.tokenizer import CharTokenizer
@@ -23,27 +26,27 @@ from training.dataset import TextDataset
 
 
 def main():
-    # ----------------------------------
+
+    # =================================
     # AYARLAR
-    # ----------------------------------
+    # =================================
 
     seed = int(os.getenv("SEED", "42"))
-    epochs = int(os.getenv("EPOCHS", "10"))
-    batch_size = int(os.getenv("BATCH_SIZE", "16"))
 
     random.seed(seed)
     torch.manual_seed(seed)
 
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
-    print("Eğitim başlıyor...")
-    print("Cihaz:", device)
+    print("TRANSFORMER EĞİTİMİ BAŞLIYOR")
+    print("Cihaz:", DEVICE)
+    print("Epoch:", EPOCHS)
+    print("Batch:", BATCH_SIZE)
 
-    # ----------------------------------
-    # EĞİTİM VERİSİ
-    # ----------------------------------
+    # =================================
+    # VERİ KONTROLÜ
+    # =================================
 
     if not DATA_FILE.exists():
         raise FileNotFoundError(
@@ -52,50 +55,38 @@ def main():
 
     text = DATA_FILE.read_text(
         encoding="utf-8"
-    )
-
-    text = text.strip()
+    ).strip()
 
     if len(text) < BLOCK_SIZE + 2:
         raise ValueError(
             "Eğitim verisi çok kısa. data/data.txt dosyasına "
-            "daha fazla eğitim metni ekle."
+            "daha fazla veri ekle."
         )
 
-    print("Karakter sayısı:", len(text))
+    print("Veri uzunluğu:", len(text))
 
-    # ----------------------------------
+    # =================================
     # TOKENIZER
-    # ----------------------------------
+    # =================================
 
     tokenizer = CharTokenizer(text)
 
     ids = tokenizer.encode(text)
 
-    if len(ids) < BLOCK_SIZE + 1:
-        raise ValueError(
-            "Token sayısı eğitim için yetersiz."
-        )
+    print("Sözlük boyutu:", len(tokenizer.stoi))
 
-    print("Kelime/karakter sözlüğü:", len(tokenizer.stoi))
-
-    # ----------------------------------
+    # =================================
     # DATASET
-    # ----------------------------------
+    # =================================
 
     dataset = TextDataset(
         ids,
         BLOCK_SIZE
     )
 
-    if len(dataset) == 0:
-        raise ValueError(
-            "Eğitim dataset'i boş."
-        )
-
     loader = DataLoader(
         dataset,
-        batch_size=batch_size,
+        batch_size=BATCH_SIZE,
         shuffle=True,
         drop_last=False
     )
@@ -103,51 +94,58 @@ def main():
     print("Eğitim örneği:", len(dataset))
     print("Batch sayısı:", len(loader))
 
-    # ----------------------------------
-    # TRANSFORMER
-    # ----------------------------------
+    # =================================
+    # MODEL
+    # =================================
 
     model = TinyTransformer(
-        len(tokenizer.stoi),
-        BLOCK_SIZE,
-        EMBED_DIM,
-        HEADS,
-        LAYERS,
-        DROPOUT
-    ).to(device)
+        vocab_size=len(tokenizer.stoi),
+        block_size=BLOCK_SIZE,
+        embed_dim=EMBED_DIM,
+        heads=HEADS,
+        layers=LAYERS,
+        dropout=DROPOUT
+    ).to(DEVICE)
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=LEARNING_RATE
     )
 
-    # ----------------------------------
+    # =================================
     # EĞİTİM
-    # ----------------------------------
+    # =================================
 
-    model.train()
+    for epoch in range(EPOCHS):
 
-    for epoch in range(epochs):
+        model.train()
+
         total_loss = 0.0
         batch_count = 0
 
         for x, y in loader:
-            x = x.to(device)
-            y = y.to(device)
+
+            x = x.to(DEVICE)
+            y = y.to(DEVICE)
 
             logits = model(x)
 
             loss = F.cross_entropy(
-                logits.reshape(-1, logits.size(-1)),
+                logits.reshape(
+                    -1,
+                    logits.size(-1)
+                ),
                 y.reshape(-1)
             )
 
             if not torch.isfinite(loss):
                 raise RuntimeError(
-                    "Eğitim sırasında geçersiz loss değeri oluştu."
+                    "Geçersiz loss değeri oluştu."
                 )
 
-            optimizer.zero_grad(set_to_none=True)
+            optimizer.zero_grad(
+                set_to_none=True
+            )
 
             loss.backward()
 
@@ -161,16 +159,19 @@ def main():
             total_loss += loss.item()
             batch_count += 1
 
-        average_loss = total_loss / max(1, batch_count)
+        average_loss = total_loss / max(
+            1,
+            batch_count
+        )
 
         print(
-            f"Epoch {epoch + 1}/{epochs} "
+            f"Epoch {epoch + 1}/{EPOCHS} "
             f"| Loss: {average_loss:.4f}"
         )
 
-    # ----------------------------------
+    # =================================
     # MODELİ KAYDET
-    # ----------------------------------
+    # =================================
 
     MODEL_FILE.parent.mkdir(
         parents=True,
@@ -183,7 +184,10 @@ def main():
         "itos": tokenizer.itos,
         "block_size": BLOCK_SIZE,
         "vocab_size": len(tokenizer.stoi),
-        "epochs": epochs
+        "epochs": EPOCHS,
+        "embed_dim": EMBED_DIM,
+        "heads": HEADS,
+        "layers": LAYERS
     }
 
     temporary_file = MODEL_FILE.with_suffix(
@@ -202,8 +206,8 @@ def main():
 
     print("--------------------------------")
     print("EĞİTİM TAMAMLANDI")
-    print("Model kaydedildi:", MODEL_FILE)
-    print("Sözlük boyutu:", len(tokenizer.stoi))
+    print("Model:", MODEL_FILE)
+    print("Sözlük:", len(tokenizer.stoi))
     print("--------------------------------")
 
 
