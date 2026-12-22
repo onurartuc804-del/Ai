@@ -1,1 +1,1 @@
-# Transformer model package
+from model.transformer import TinyTransformer
